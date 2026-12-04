@@ -757,7 +757,7 @@ const EmployeeAppraisalYearFinal = () => {
               data-th="創建者:"
               style={{ whiteSpace: 'nowrap' }}
             >
-              {item?.USER_NAME}
+              {/^[（(]測試用[）)]/u.test(item?.excel_Name || '') ? '測試用' : item?.USER_NAME}
             </div>
           );
         },

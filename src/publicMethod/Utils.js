@@ -40,13 +40,13 @@ class MyUtils{
     return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
-  // 清單顯示用：保留表單名稱，移除系統產生的「(YYYY-MM-DD HH-mm-ss).xlsx」尾碼。
+  // 清單顯示用：移除系統產生的時間、識別碼與 Excel 副檔名。
   // 原始檔名仍保留給下載、預覽與 API 使用。
   static formatExcelDisplayName = (fileName) => {
     return String(fileName || '').replace(
-      /\s*\(\d{4}-\d{2}-\d{2}\s+\d{2}-\d{2}-\d{2}\)\.xlsx$/i,
+      /\s*\(\d{4}-\d{2}-\d{2}\s+\d{2}-\d{2}-\d{2}\)(?:_[a-f0-9]{8})?\.xlsx$/i,
       '',
-    );
+    ).replace(/\.xlsx$/i, '');
   }
 
 

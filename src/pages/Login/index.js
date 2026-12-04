@@ -24,6 +24,7 @@ const Login = () => {
     loginInFlight.current = true;
     setSubmitting(true);
     setErrorMessage(undefined);
+    let navigating = false;
     try {
       const {account, password} = values;
       const result = await axiosLogin(account, password);
@@ -40,6 +41,7 @@ const Login = () => {
         setInitialState((s) => ({...s,user: decode_data}));
       });
       navigate(ROUTENAME.LoginGetInitData);
+      navigating = true;
     } catch (error) {
       const backendMessage = error?.response?.data?.message;
       setSuccess(-1);
@@ -49,8 +51,10 @@ const Login = () => {
           : error?.message === '登入回應格式錯誤，請確認後端服務版本'
             ? error.message : '無法完成登入，請確認後端服務是否正常');
     } finally {
-      loginInFlight.current = false;
-      setSubmitting(false);
+      if (!navigating) {
+        loginInFlight.current = false;
+        setSubmitting(false);
+      }
     }
   }
 
@@ -128,7 +132,7 @@ const Login = () => {
 
               }}
             >
-              <Button loading={submitting} disabled={submitting} style={{width:'100px',marginTop:'20px'}} type="primary" htmlType="submit" className={"submit_button"}>
+              <Button disabled={submitting} aria-busy={submitting} style={{width:'100px',marginTop:'20px'}} type="primary" htmlType="submit" className={"submit_button"}>
                 登入
               </Button>
 

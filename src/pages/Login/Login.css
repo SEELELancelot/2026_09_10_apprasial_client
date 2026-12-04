@@ -83,3 +83,13 @@
   color: gray;
   padding-left: 5px;
 }
+
+.LoginContent .submit_button {
+  transition: none;
+}
+.LoginContent .submit_button:disabled {
+  color: #fff;
+  background: #1677ff;
+  border-color: #1677ff;
+  opacity: 1;
+}
