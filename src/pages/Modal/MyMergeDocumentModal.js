@@ -19,14 +19,14 @@ const MyMergeDocumentModal = (props) => {
       <div style={{textAlign: 'center'}}>
         <Button type={"primary"} onClick={async () => {
           props?.setMergeDocumentModal(false);
-          props?.setTableRowKey([]);
-          props?.setcheckData([]);
 
           console.log(props.checkData);
           const result=await mergeAppraisalExcel(props?.checkData);
           const {success,message}=result.data;
           console.log(success,message);
           if(success===1) {
+            props?.setTableRowKey([]);
+            props?.setcheckData([]);
 
 
             const ciphertext = CryptoJS.AES.encrypt(message?.excelName, ExcelAddPassword);
@@ -41,6 +41,7 @@ const MyMergeDocumentModal = (props) => {
               target: document.getElementById('EmployeeAppraisalTable'),
               title: '合併失敗',
               text: typeof message === 'string' ? message : '請檢查選取文件的版本、評分及加密狀態',
+              didOpen: () => { const content = Swal.getHtmlContainer(); if (content) { content.style.whiteSpace = 'pre-line'; content.style.maxHeight = '50vh'; content.style.overflowY = 'auto'; } },
               confirmButtonText: "關閉",
             })
           }

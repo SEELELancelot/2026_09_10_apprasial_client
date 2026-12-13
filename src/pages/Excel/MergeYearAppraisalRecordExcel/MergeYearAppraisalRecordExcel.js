@@ -11,10 +11,10 @@ import {ScaleTransform} from "../../../../utils/ScaleTransform";
 const MergeYearAppraisalRecordExcel = (props) => {
   const {initialState} = useModel('@@initialState');
 
-  let [userDoc, setUserDoc] = useState(`${documentUrl}/office/excel/空白.xlsx`);
   const officeMode = "view";
 
-  const [editorId, setEditorId] = "Editor";
+  const editorId = "Editor";
+  const [loadError, setLoadError] = useState('');
   const onDocumentReady = function (event,data) {
     console.warn("Document is loaded")
   };
@@ -23,29 +23,37 @@ const MergeYearAppraisalRecordExcel = (props) => {
     // ✨ 套用縮放修正
     ScaleTransform.apply();
     // 沒有登入
-    if(Object.keys(initialState?.user).length===0){
+    if(Object.keys(initialState?.user || {}).length===0){
       return history.replace(ROUTENAME.Login);
     }
     const params = new URL(window.location.href).searchParams;
     const [document] = [params.get("document")];
-    const bytes  = CryptoJS.AES.decrypt(document, ExcelAddPassword);
-    const originalText = bytes.toString(CryptoJS.enc.Utf8);
-    console.log("-----",originalText);
-    loadMergeExcel(originalText);
+    if (!document) {
+      setLoadError('缺少合併文件資訊，請回到考核清單重新合併並開啟總表。');
+      return;
+    }
+    try {
+      const originalText = CryptoJS.AES.decrypt(document, ExcelAddPassword).toString(CryptoJS.enc.Utf8);
+      if (!originalText || /[\\/]/.test(originalText) || !originalText.endsWith('.xlsx')) throw new Error('invalid filename');
+      loadMergeExcel(originalText);
+    } catch (_) {
+      setLoadError('合併文件資訊無效，請回到考核清單重新開啟總表。');
+    }
   },[]);
 
 
   const loadMergeExcel=async (excelName)=>{
-    const pathName=`${documentUrl}/office/excel/EmployeeAppraisalExcelYear/${excelName}`;
-    userDoc=pathName;
+    const pathName=`${documentUrl}/office/excel/EmployeeAppraisalExcelYear/${encodeURIComponent(excelName)}`;
     setTimeout(()=>{
       setdDocumentEditor(<DocumentEditor
         style={{ width: '100%', height: '100%' }} // ✅ 用 CSS 控制高度
         id={editorId}
         documentServerUrl={onlyOfficeServer}
+        documentType="cell"
         config={{
           "document": {
             "fileType": "xlsx",
+            "key": CryptoJS.SHA256(`${pathName}:${Date.now()}`).toString(),
             "title": excelName,
             "url": pathName,
             "permissions":{
@@ -98,6 +106,7 @@ const MergeYearAppraisalRecordExcel = (props) => {
   }
 
   const onLoadComponentError = function (errorCode, errorDescription) {
+    setLoadError(`ONLYOFFICE 載入失敗：${errorDescription || errorCode}`);
     switch (errorCode) {
       case -1: // Unknown error loading component
         console.log(errorDescription);
@@ -111,61 +120,7 @@ const MergeYearAppraisalRecordExcel = (props) => {
     }
   };
 
-  let [documentEditor,setdDocumentEditor]=useState(<DocumentEditor
-    style={{ width: '100%', height: '100%' }} // ✅ 用 CSS 控制高度
-    id={editorId}
-    documentServerUrl={onlyOfficeServer}
-    config={{
-      "document": {
-        "fileType": "xlsx",
-        "title": "員工年終考核總表",
-        "url": userDoc,
-        "permissions":{
-          edit: false,
-          chat:true,
-        }
-      },
-
-      "editorConfig": {
-        "customization": {
-          "anonymous": {
-            "request": false,
-          },
-
-          "comments": true,
-          "compactHeader": false,
-          "compactToolbar": false,
-          "compatibleFeatures": false,
-          "help": false,
-          "hideRightMenu": true,
-          "hideRulers": true,
-          "integrationMode": "embed",
-          "logo": {
-            "url": ""
-          },
-          "macros": true,
-          "macrosMode": "Warn",
-          "mentionShare": true,
-          "mobileForceView": true,
-          "plugins": false,
-          "toolbarHideFileName": false,
-          "toolbarNoTabs": false,
-          // "unit": "cm",
-          zoom: ScaleTransform.getOnlyOfficeZoom(1.1), // 可選擇放大 10%
-
-        },
-        "lang": "zh-tw",
-        "user": {
-          "id":initialState?.user?.USER_ID,
-          "name": initialState?.user?.USER_NAME
-        },
-        "mode": officeMode
-      },
-    }}
-
-    events_onDocumentReady={onDocumentReady}
-    onLoadComponentError={onLoadComponentError}
-  />);
+  const [documentEditor, setdDocumentEditor] = useState(null);
 
   return (
     <div
@@ -180,7 +135,7 @@ const MergeYearAppraisalRecordExcel = (props) => {
         background: "#fff",
       }}
     >
-      {documentEditor}
+      {loadError ? <div role="alert" style={{padding: 24}}>{loadError}</div> : documentEditor}
     </div>
   )
 }
